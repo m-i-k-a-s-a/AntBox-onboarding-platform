@@ -1,0 +1,214 @@
+<script>
+// ============================================================
+// ANTBOX — Shared Scripts
+// ============================================================
+
+// ---- TOAST SYSTEM ----
+(function() {
+  const container = document.createElement('div');
+  container.className = 'toast-container';
+  document.body.appendChild(container);
+  window._toastContainer = container;
+})();
+
+function showToast(message, type, duration) {
+  type = type || 'info';
+  duration = duration || 4000;
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = '<span class="toast-icon">' + (icons[type]||'ℹ️') + '</span><span>' + message + '</span>';
+  window._toastContainer.appendChild(toast);
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() { toast.classList.add('show'); });
+  });
+  setTimeout(function() {
+    toast.classList.remove('show');
+    setTimeout(function() { toast.remove(); }, 400);
+  }, duration);
+}
+
+// ---- SCRIPT URL ----
+window._scriptUrl = null;
+window._scriptUrlCallbacks = [];
+window._scriptUrlFetching = false;
+
+function getScriptUrlCached(callback) {
+  if (window._scriptUrl) { callback(window._scriptUrl); return; }
+  window._scriptUrlCallbacks.push(callback);
+  if (window._scriptUrlFetching) return;
+  window._scriptUrlFetching = true;
+
+  // Timeout: if GAS doesn't respond in 5s, skip
+  var timer = setTimeout(function() {
+    window._scriptUrlFetching = false;
+    var cbs = window._scriptUrlCallbacks.splice(0);
+    cbs.forEach(function(cb) { cb(null); });
+  }, 5000);
+
+  google.script.run
+    .withSuccessHandler(function(url) {
+      clearTimeout(timer);
+      window._scriptUrl = url;
+      window._scriptUrlFetching = false;
+      var cbs = window._scriptUrlCallbacks.splice(0);
+      cbs.forEach(function(cb) { cb(url); });
+    })
+    .withFailureHandler(function() {
+      clearTimeout(timer);
+      window._scriptUrlFetching = false;
+      var cbs = window._scriptUrlCallbacks.splice(0);
+      cbs.forEach(function(cb) { cb(null); });
+    })
+    .getScriptUrl();
+}
+
+// Pre-fetch on load
+getScriptUrlCached(function() {});
+
+// ---- NAV ----
+function navigate(page) {
+  getScriptUrlCached(function(url) {
+    if (url) {
+      window.top.location.href = url + '?page=' + page;
+    } else {
+      showToast('Navigation failed. Please refresh the page.', 'error');
+    }
+  });
+}
+
+// ---- USER DROPDOWN ----
+function initUserDropdown() {
+  var userBtn = document.getElementById('userBtn');
+  var dropdown = document.getElementById('userDropdown');
+  if (!userBtn || !dropdown) return;
+  userBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('open');
+  });
+  document.addEventListener('click', function() {
+    dropdown.classList.remove('open');
+  });
+}
+
+// ---- LOGOUT ----
+function handleLogout() {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      var url = (result && result.scriptUrl) ? result.scriptUrl : window._scriptUrl;
+      if (url) {
+        window.top.location.href = url + '?page=login';
+      } else {
+        navigate('login');
+      }
+    })
+    .withFailureHandler(function() {
+      navigate('login');
+    })
+    .logoutUser();
+}
+
+// ---- USER AVATAR INITIAL ----
+function getUserInitial(name) {
+  if (!name) return 'U';
+  return name.split(' ').map(function(w) { return w[0]; }).slice(0,2).join('').toUpperCase();
+}
+
+// ---- SESSION CHECK ----
+// onSuccess is called if session valid. If no session → redirect to login.
+// Has a 8s timeout so loading screen never hangs forever.
+function checkSession(onSuccess) {
+  var timedOut = false;
+  var done = false;
+
+  var timer = setTimeout(function() {
+    if (done) return;
+    timedOut = true;
+    done = true;
+    // Session check timed out — just hide loading and show page anyway
+    // (doGet already checked session server-side, so if we're here we're likely OK)
+    hideLoading();
+    if (onSuccess) onSuccess({ name: 'User', email: '', role: '' });
+  }, 8000);
+
+  google.script.run
+    .withSuccessHandler(function(user) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (!user) {
+        navigate('login');
+      } else {
+        if (onSuccess) onSuccess(user);
+      }
+    })
+    .withFailureHandler(function() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      // On failure, don't redirect — just show page (server-side guard is in doGet)
+      hideLoading();
+      if (onSuccess) onSuccess({ name: 'User', email: '', role: '' });
+    })
+    .getSessionUser();
+}
+
+// ---- LOADING SCREEN ----
+function hideLoading() {
+  var ls = document.getElementById('loadingScreen');
+  if (ls) {
+    ls.style.opacity = '0';
+    ls.style.transition = 'opacity 0.4s ease';
+    setTimeout(function() {
+      if (ls.parentNode) ls.parentNode.removeChild(ls);
+    }, 450);
+  }
+}
+
+// ---- FORMAT DATE ----
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  try {
+    var d = new Date(dateStr);
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch(e) { return dateStr; }
+}
+
+// ---- QR DOWNLOAD ----
+function downloadQR(fileId, employeeId) {
+  if (!fileId) { showToast('QR code not available', 'error'); return; }
+  var url = 'https://drive.google.com/uc?export=download&id=' + fileId;
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'QR_' + employeeId + '.png';
+  a.target = '_blank';
+  a.click();
+}
+
+// ---- DRIVE IMAGE URL ----
+function driveImgUrl(fileId) {
+  if (!fileId) return null;
+  return 'https://drive.google.com/uc?id=' + fileId;
+}
+
+// ---- BADGE DEPARTMENT ----
+function deptBadge(dept) {
+  var colors = {
+    'Engineering':'badge-purple','Design':'badge-green','Marketing':'badge-yellow',
+    'Sales':'badge-gray','HR':'badge-green','Finance':'badge-yellow',
+    'Operations':'badge-gray','Product':'badge-purple','Legal':'badge-gray','Support':'badge-yellow'
+  };
+  return colors[dept] || 'badge-gray';
+}
+
+// ---- EMPLOYMENT TYPE BADGE ----
+function empTypeBadge(type) {
+  var map = {
+    'Full-Time':'badge-green','Part-Time':'badge-yellow',
+    'Contract':'badge-purple','Intern':'badge-gray','Freelance':'badge-gray'
+  };
+  return map[type] || 'badge-gray';
+}
+
+
+</script>

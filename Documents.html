@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antbox — Document Automation Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --purple: #8B5CF6;
+  --purple-dark: #6D28D9;
+  --purple-light: rgba(139,92,246,0.15);
+  --purple-mid: #C4B5FD;
+  --glass-bg: rgba(18,12,40,0.62);
+  --glass-border: rgba(139,92,246,0.22);
+  --glass-border-hover: rgba(139,92,246,0.42);
+  --ink: #F1EEFF;
+  --ink-2: #C4B5FD;
+  --muted: rgba(196,181,253,0.6);
+  --muted-2: rgba(148,163,184,0.45);
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 22px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.6);
+  --shadow-glow: 0 0 40px rgba(139,92,246,0.18);
+  --font: 'Sora', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --sidebar-w: 240px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font); color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; min-height: 100vh; background: #080612; overflow-x: hidden; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.3); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.5); }
+
+/* ── BACKGROUND ── */
+.bg-image { position: fixed; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; z-index: 0; transition: opacity 0.6s ease; opacity: 0; }
+.bg-overlay { position: fixed; inset: 0; background: linear-gradient(135deg, rgba(8,6,18,0.82) 0%, rgba(20,10,40,0.65) 50%, rgba(8,6,18,0.80) 100%); z-index: 1; }
+.bg-vignette { position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 20%, rgba(5,3,15,0.75) 100%); z-index: 2; }
+.ambient-glow { position: fixed; top: 15%; left: 50%; transform: translateX(-50%); width: 700px; height: 500px; background: radial-gradient(ellipse, rgba(139,92,246,0.07) 0%, transparent 70%); pointer-events: none; z-index: 2; }
+.particles-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+
+/* ── SHELL ── */
+.app-shell { display: flex; min-height: 100vh; position: relative; z-index: 10; }
+
+/* ── SIDEBAR ── */
+.sidebar { width: var(--sidebar-w); background: var(--glass-bg); backdrop-filter: blur(28px) saturate(1.3); -webkit-backdrop-filter: blur(28px) saturate(1.3); border-right: 1px solid var(--glass-border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; box-shadow: 4px 0 32px rgba(0,0,0,0.3); }
+.sidebar-logo { padding: 28px 24px 22px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 10px; min-height: 88px; }
+.sidebar-logo img { height: 48px; width: auto; max-width: 160px; object-fit: contain; background: #fff; border-radius: 10px; padding: 6px 14px; box-shadow: 0 4px 16px rgba(139,92,246,0.25); }
+.logo-fallback { display: flex; align-items: center; gap: 10px; }
+.logo-fallback .logo-icon { width: 36px; height: 36px; background: var(--purple); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.logo-fallback .logo-text { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+.logo-fallback .logo-text span { color: var(--purple-mid); }
+.sidebar-nav { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-sm); cursor: pointer; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 500; transition: var(--transition); border: 1px solid transparent; }
+.nav-item:hover { background: rgba(139,92,246,0.12); border-color: rgba(139,92,246,0.2); color: var(--purple-mid); }
+.nav-item.active { background: linear-gradient(135deg, rgba(139,92,246,0.35), rgba(109,40,217,0.25)); border-color: rgba(139,92,246,0.4); color: white; box-shadow: 0 4px 16px rgba(139,92,246,0.25); }
+.nav-item .nav-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.nav-item .nav-icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar-bottom { padding: 16px 12px; border-top: 1px solid var(--glass-border); }
+.sidebar-ant-card { background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.2); border-radius: var(--radius-sm); padding: 18px 14px; text-align: center; }
+.sidebar-ant-card .ant-fallback { font-size: 36px; margin-bottom: 8px; display: block; }
+.sidebar-ant-card h4 { font-size: 12px; font-weight: 700; color: var(--purple-mid); margin-bottom: 4px; }
+.sidebar-ant-card p { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+/* ── MAIN ── */
+.main-content { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { background: rgba(12,8,28,0.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--glass-border); padding: 0 40px; height: 68px; display: flex; align-items: center; justify-content: flex-end; position: sticky; top: 0; z-index: 50; }
+.topbar-user { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 8px 14px; border-radius: 50px; border: 1px solid transparent; transition: var(--transition); position: relative; }
+.topbar-user:hover { background: rgba(139,92,246,0.12); border-color: rgba(139,92,246,0.25); }
+.user-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--purple-dark)); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 14px; box-shadow: 0 0 0 2px rgba(139,92,246,0.3); }
+.user-info { display: flex; flex-direction: column; }
+.user-name { font-size: 14px; font-weight: 600; color: #fff; }
+.user-role { font-size: 11px; color: var(--muted); }
+.user-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: rgba(18,12,40,0.96); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow-lg); min-width: 180px; overflow: hidden; opacity: 0; transform: translateY(-8px); pointer-events: none; transition: var(--transition); z-index: 200; }
+.user-dropdown.open { opacity: 1; transform: translateY(0); pointer-events: all; }
+.user-dropdown-item { padding: 12px 16px; font-size: 14px; color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: var(--transition); }
+.user-dropdown-item:hover { background: rgba(139,92,246,0.15); }
+.user-dropdown-item.danger { color: #FCA5A5; }
+.user-dropdown-item.danger:hover { background: rgba(239,68,68,0.12); }
+
+/* ── PAGE ── */
+.page-content { padding: 40px; flex: 1; }
+.page-header { margin-bottom: 36px; }
+.page-overline { display: flex; align-items: center; gap: 8px; color: var(--purple-mid); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 10px; }
+.page-overline::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--purple); box-shadow: 0 0 6px rgba(139,92,246,0.6); }
+.page-title { font-size: clamp(36px, 4vw, 52px); font-weight: 800; color: #fff; letter-spacing: -2px; line-height: 1; text-shadow: 0 0 40px rgba(139,92,246,0.3); }
+.page-subtitle { font-size: 16px; color: var(--muted); margin-top: 10px; max-width: 540px; }
+
+/* ── STATS ── */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px; display: flex; align-items: center; gap: 14px; transition: var(--transition); }
+.stat-card:hover { border-color: var(--glass-border-hover); box-shadow: var(--shadow-glow); }
+.stat-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.25); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.stat-num { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -1px; line-height: 1; }
+.stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ── TABS ── */
+.doc-tabs { display: flex; gap: 4px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 6px; margin-bottom: 32px; width: fit-content; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.doc-tab { padding: 10px 20px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; transition: var(--transition); color: var(--muted); border: none; background: transparent; font-family: var(--font); display: flex; align-items: center; gap: 8px; }
+.doc-tab:hover { color: var(--purple-mid); background: rgba(139,92,246,0.1); }
+.doc-tab.active { background: linear-gradient(135deg, rgba(139,92,246,0.35), rgba(109,40,217,0.25)); color: white; box-shadow: 0 4px 12px rgba(139,92,246,0.3); border: 1px solid rgba(139,92,246,0.4); }
+.doc-tab svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── TAB PANELS ── */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── CARDS ── */
+.card { background: var(--glass-bg); backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2); border-radius: var(--radius-lg); border: 1px solid var(--glass-border); box-shadow: var(--shadow); overflow: hidden; transition: var(--transition); }
+.card:hover { border-color: var(--glass-border-hover); box-shadow: var(--shadow), var(--shadow-glow); }
+.card-header { padding: 24px 28px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; gap: 14px; }
+.card-icon { width: 42px; height: 42px; border-radius: 12px; background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.25); display: flex; align-items: center; justify-content: center; color: var(--purple-mid); flex-shrink: 0; }
+.card-icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card-title { font-size: 16px; font-weight: 700; color: #fff; }
+.card-body { padding: 28px; }
+
+/* ── GENERATE LAYOUT ── */
+.gen-layout { display: grid; grid-template-columns: 1fr 360px; gap: 28px; align-items: start; }
+
+/* ── TEMPLATE GRID ── */
+.template-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); gap: 14px; }
+.template-card { border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 18px 14px; cursor: pointer; transition: var(--transition); text-align: center; background: rgba(255,255,255,0.03); position: relative; overflow: hidden; }
+.template-card:hover { border-color: rgba(139,92,246,0.4); transform: translateY(-2px); box-shadow: var(--shadow-glow); background: rgba(139,92,246,0.08); }
+.template-card.selected { border-color: var(--purple); background: rgba(139,92,246,0.15); box-shadow: 0 0 20px rgba(139,92,246,0.2); }
+.template-icon { font-size: 28px; margin-bottom: 10px; position: relative; z-index: 1; }
+.template-name { font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.4; position: relative; z-index: 1; }
+.template-card.selected .template-name { color: var(--purple-mid); }
+.template-card .selected-check { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; background: var(--purple); border-radius: 50%; display: none; align-items: center; justify-content: center; z-index: 2; }
+.template-card.selected .selected-check { display: flex; }
+.template-card .selected-check svg { width: 11px; height: 11px; stroke: white; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── FORM ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full-width { grid-column: 1 / -1; }
+.form-label { font-size: 13px; font-weight: 600; color: var(--purple-mid); display: flex; align-items: center; gap: 4px; }
+.form-label .required { color: var(--purple-mid); }
+.form-input, .form-select, .form-textarea { width: 100%; padding: 13px 16px; border: 1px solid var(--glass-border); border-radius: var(--radius-sm); font-size: 14px; font-family: var(--font); color: #fff; background: rgba(255,255,255,0.05); outline: none; transition: var(--transition); -webkit-appearance: none; }
+.form-input::placeholder, .form-textarea::placeholder { color: var(--muted-2); }
+.form-input:hover, .form-select:hover, .form-textarea:hover { border-color: rgba(139,92,246,0.4); background: rgba(255,255,255,0.07); }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: rgba(139,92,246,0.7); background: rgba(139,92,246,0.08); box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }
+.form-textarea { resize: vertical; min-height: 100px; }
+.form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C4B5FD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; cursor: pointer; }
+.form-select option { background: #1a1030; color: #fff; }
+
+/* ── FORM SECTION DIVIDER ── */
+.form-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--purple-mid); margin: 24px 0 14px; display: flex; align-items: center; gap: 8px; }
+.form-section-label::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--purple); box-shadow: 0 0 6px rgba(139,92,246,0.5); }
+.form-section-label::after { content: ''; flex: 1; height: 1px; background: rgba(139,92,246,0.2); }
+
+/* ── BUTTONS ── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 28px; border-radius: 50px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; border: none; outline: none; transition: var(--transition); text-decoration: none; white-space: nowrap; }
+.btn-primary { background: linear-gradient(135deg, var(--purple) 0%, var(--purple-dark) 100%); color: white; box-shadow: 0 4px 20px rgba(139,92,246,0.45), 0 0 0 1px rgba(196,181,253,0.15) inset; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(139,92,246,0.6); }
+.btn-ghost { background: rgba(255,255,255,0.05); color: var(--ink-2); border: 1px solid var(--glass-border); }
+.btn-ghost:hover { background: rgba(139,92,246,0.12); border-color: rgba(139,92,246,0.4); color: var(--purple-mid); }
+.btn-danger { background: rgba(239,68,68,0.15); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.3); }
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+.btn .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+/* ── BADGES ── */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.badge-purple { background: rgba(139,92,246,0.15); color: var(--purple-mid); border: 1px solid rgba(139,92,246,0.3); }
+.badge-green  { background: rgba(16,185,129,0.12); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.25); }
+.badge-yellow { background: rgba(245,158,11,0.12); color: #FCD34D; border: 1px solid rgba(245,158,11,0.25); }
+.badge-gray   { background: rgba(148,163,184,0.1); color: var(--muted); border: 1px solid rgba(148,163,184,0.2); }
+.badge-red    { background: rgba(239,68,68,0.12); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.25); }
+
+/* ── GEN SIDEBAR ── */
+.gen-sidebar { display: flex; flex-direction: column; gap: 20px; }
+
+/* ── DOC INFO CARD ── */
+.doc-info-list { display: flex; flex-direction: column; gap: 10px; }
+.doc-info-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(139,92,246,0.07); border-radius: var(--radius-sm); border: 1px solid rgba(139,92,246,0.15); }
+.doc-info-row .dir-icon { font-size: 16px; flex-shrink: 0; }
+.doc-info-row .dir-text { font-size: 12px; font-weight: 500; color: var(--ink); line-height: 1.5; }
+.doc-info-row .dir-text strong { display: block; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1px; }
+
+/* ── EMAIL RULE CHIP ── */
+.email-rule-card { border: 1px solid var(--glass-border); border-radius: var(--radius-sm); overflow: hidden; }
+.email-rule-header { background: rgba(139,92,246,0.25); padding: 10px 16px; font-size: 12px; font-weight: 700; color: var(--purple-mid); text-transform: uppercase; letter-spacing: 1px; }
+.email-rule-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.rule-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--muted); }
+.rule-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--purple); margin-top: 5px; flex-shrink: 0; }
+
+/* ── MODAL ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(5,3,15,0.75); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: rgba(18,12,40,0.92); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); border: 1px solid rgba(139,92,246,0.35); border-radius: var(--radius-lg); width: 92%; max-width: 860px; max-height: 90vh; box-shadow: var(--shadow-lg), 0 0 60px rgba(139,92,246,0.12); transform: scale(0.95) translateY(20px); transition: transform 0.3s cubic-bezier(0.34,1.2,0.64,1); overflow: hidden; display: flex; flex-direction: column; }
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+.modal-header { padding: 22px 28px; border-bottom: 1px solid var(--glass-border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.modal-title { font-size: 18px; font-weight: 700; color: #fff; }
+.modal-close { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--glass-border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--muted); transition: var(--transition); }
+.modal-close:hover { background: rgba(139,92,246,0.12); color: #fff; }
+.modal-close svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.modal-body { padding: 0; overflow-y: auto; flex: 1; }
+.modal-footer { padding: 18px 28px; border-top: 1px solid var(--glass-border); display: flex; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
+
+/* ── PREVIEW IFRAME ── */
+.preview-container { height: 520px; background: rgba(0,0,0,0.3); position: relative; }
+.preview-container iframe { width: 100%; height: 100%; border: none; }
+.preview-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8,6,18,0.7); flex-direction: column; gap: 14px; }
+
+/* ── HISTORY TABLE ── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+thead th { background: rgba(139,92,246,0.08); padding: 13px 18px; text-align: left; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; border-bottom: 1px solid var(--glass-border); }
+tbody tr { border-bottom: 1px solid rgba(139,92,246,0.1); transition: background 0.15s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(139,92,246,0.07); }
+tbody td { padding: 14px 18px; color: var(--ink); vertical-align: middle; }
+.td-mono { font-family: var(--mono); font-size: 11.5px; color: var(--purple-mid); background: rgba(139,92,246,0.12); padding: 3px 9px; border-radius: 6px; white-space: nowrap; display: inline-block; border: 1px solid rgba(139,92,246,0.2); }
+.td-actions { display: flex; align-items: center; gap: 6px; }
+.action-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.04); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--transition); color: var(--muted); flex-shrink: 0; text-decoration: none; }
+.action-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.action-btn:hover { border-color: rgba(139,92,246,0.4); color: var(--purple-mid); background: rgba(139,92,246,0.12); }
+.action-btn.del:hover { border-color: rgba(239,68,68,0.4); color: #FCA5A5; background: rgba(239,68,68,0.1); }
+
+/* ── EMPTY / LOADING ── */
+.empty-state { text-align: center; padding: 64px 40px; }
+.empty-icon { font-size: 48px; margin-bottom: 16px; }
+.empty-title { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+.empty-text { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+.loading-dots { display: inline-flex; gap: 8px; }
+.loading-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--purple); animation: dotPulse 1.2s ease infinite; }
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 32px; right: 32px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.toast { background: rgba(18,12,40,0.95); backdrop-filter: blur(20px); color: white; padding: 14px 20px; border-radius: var(--radius); font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 10px; min-width: 280px; transform: translateX(120%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1); pointer-events: all; border: 1px solid var(--glass-border); }
+.toast.show { transform: translateX(0); }
+.toast.success { border-left: 4px solid var(--success); }
+.toast.error   { border-left: 4px solid var(--danger); }
+.toast.info    { border-left: 4px solid var(--purple); }
+.toast-icon { font-size: 18px; flex-shrink: 0; }
+
+/* ── SUCCESS OVERLAY ── */
+.success-overlay { position: fixed; inset: 0; background: rgba(5,3,15,0.75); display: flex; align-items: center; justify-content: center; z-index: 500; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.success-overlay.show { opacity: 1; pointer-events: all; }
+.success-card { background: rgba(18,12,40,0.92); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); border: 1px solid rgba(139,92,246,0.35); border-radius: 28px; padding: 48px 40px; text-align: center; max-width: 440px; width: 90%; box-shadow: var(--shadow-lg), 0 0 60px rgba(139,92,246,0.15); transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); position: relative; }
+.success-overlay.show .success-card { transform: scale(1); }
+.success-emoji { font-size: 56px; margin-bottom: 20px; display: block; animation: float 2s ease-in-out infinite; }
+.success-title { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -1px; margin-bottom: 10px; }
+.success-text { font-size: 15px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+.success-meta { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+.success-meta-row { display: flex; justify-content: space-between; align-items: center; background: rgba(139,92,246,0.1); border-radius: 10px; padding: 10px 16px; border: 1px solid rgba(139,92,246,0.25); }
+.success-meta-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.success-meta-val { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--purple-mid); }
+.success-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* ── AI WRITE BUTTON ── */
+.ai-label-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+.ai-write-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 700; font-family: var(--font); cursor: pointer; border: 1px solid rgba(139,92,246,0.4); background: rgba(139,92,246,0.15); color: var(--purple-mid); transition: var(--transition); letter-spacing: 0.3px; }
+.ai-write-btn:hover { background: rgba(139,92,246,0.25); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(139,92,246,0.2); }
+.ai-write-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.ai-write-btn .ai-spin { width: 11px; height: 11px; border: 2px solid rgba(196,181,253,0.3); border-top-color: var(--purple-mid); border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+
+/* ── ANIMATIONS ── */
+@keyframes spin     { to { transform: rotate(360deg); } }
+@keyframes fadeInUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes float    { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+@keyframes dotPulse { 0%,100% { opacity:0.3; transform:scale(0.8); } 50% { opacity:1; transform:scale(1); } }
+.animate-in    { animation: fadeInUp 0.45s ease both; }
+.animate-in-d1 { animation-delay: 0.08s; }
+.animate-in-d2 { animation-delay: 0.16s; }
+.animate-in-d3 { animation-delay: 0.24s; }
+
+/* ── RESPONSIVE ── */
+@media(max-width:1200px){ .gen-layout { grid-template-columns: 1fr; } .gen-sidebar { flex-direction: row; flex-wrap: wrap; } .gen-sidebar > * { flex: 1; min-width: 260px; } }
+@media(max-width:1024px){ .sidebar { width: 72px; } .sidebar-logo img, .sidebar-logo .logo-fallback .logo-text, .nav-item span, .sidebar-bottom { display: none; } .nav-item { justify-content: center; padding: 12px; } .main-content { margin-left: 72px; } .stats-row { grid-template-columns: repeat(2,1fr); } .form-grid { grid-template-columns: 1fr; } }
+@media(max-width:768px){ .page-content { padding: 24px 20px; } .topbar { padding: 0 20px; } .page-title { font-size: 32px; } }
+</style>
+</head>
+<body>
+
+<div class="bg-image" id="bgImage"></div>
+<div class="bg-overlay"></div>
+<div class="bg-vignette"></div>
+<div class="ambient-glow"></div>
+<canvas class="particles-canvas" id="particlesCanvas"></canvas>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Success Overlay -->
+<div class="success-overlay" id="successOverlay" onclick="if(event.target===this)closeSuccessOverlay()">
+  <div class="success-card">
+    <button onclick="closeSuccessOverlay()" style="position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:8px;border:1px solid var(--glass-border);background:transparent;cursor:pointer;font-size:18px;color:var(--muted);display:flex;align-items:center;justify-content:center;line-height:1;">×</button>
+    <span class="success-emoji">📄</span>
+    <h2 class="success-title">Document Generated!</h2>
+    <p class="success-text" id="successMsg">Your document has been created and sent successfully.</p>
+    <div class="success-meta" id="successMeta"></div>
+    <div class="success-actions">
+      <button class="btn btn-ghost" onclick="closeSuccessOverlay()">Generate Another</button>
+      <a class="btn btn-primary" id="successPdfLink" href="#" target="_blank">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        View PDF
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal-overlay" id="previewModal">
+  <div class="modal" style="max-width:920px;">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Document Preview</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="previewDocLabel">Review before sending</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('previewModal')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-container" id="previewContainer">
+        <div class="preview-loading" id="previewLoading">
+          <div class="loading-dots"><span></span><span></span><span></span></div>
+          <p style="font-size:13px;color:var(--muted);">Rendering preview…</p>
+        </div>
+        <iframe id="previewFrame" style="display:none;" sandbox="allow-same-origin"></iframe>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('previewModal')">Cancel</button>
+      <button class="btn btn-ghost" id="downloadPreviewBtn">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download PDF
+      </button>
+      <button class="btn btn-primary" id="confirmGenerateBtn" onclick="confirmGenerate()">
+        <svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+        <span id="confirmBtnText">Confirm & Send</span>
+        <div class="spinner" id="confirmSpinner" style="display:none;"></div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <span class="modal-title">Delete Document</span>
+      <button class="modal-close" onclick="closeModal('deleteModal')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:32px;text-align:center;">
+      <div style="font-size:44px;margin-bottom:16px;">🗑️</div>
+      <h3 style="font-size:20px;font-weight:800;color:#fff;margin-bottom:10px;">Delete this document?</h3>
+      <p style="font-size:14px;color:var(--muted);line-height:1.7;">The PDF will be removed from Google Drive and the record will be deleted. <strong style="color:var(--ink);">This cannot be undone.</strong></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn" id="confirmDeleteBtn" onclick="confirmDeleteDoc()" style="background:rgba(239,68,68,0.85);color:white;box-shadow:0 4px 16px rgba(239,68,68,0.3);">
+        <span id="deleteBtnText">Yes, Delete</span>
+        <div class="spinner" id="deleteSpinner" style="display:none;"></div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo" id="sidebarLogo">
+      <div class="logo-fallback">
+        <div class="logo-icon">🐜</div>
+        <span class="logo-text">ant<span>box</span></span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="javascript:void(0)" onclick="navigate('dashboard')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span>Onboard Member</span>
+      </a>
+      <a class="nav-item" href="javascript:void(0)" onclick="navigate('members')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+        <span>All Members</span>
+      </a>
+      <a class="nav-item" href="javascript:void(0)" onclick="navigate('attendance')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+        <span>Attendance</span>
+      </a>
+      <a class="nav-item active" href="javascript:void(0)" onclick="navigate('documents')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span>
+        <span>Documents</span>
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-ant-card">
+        <div id="sidebarAnt"><span class="ant-fallback">🐜</span></div>
+        <h4>Build. Collaborate. Grow.</h4>
+        <p>Empowering teams to build a better future.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-user" id="userBtn">
+        <div class="user-avatar" id="userAvatar">AU</div>
+        <div class="user-info">
+          <span class="user-name" id="userName">Admin User</span>
+          <span class="user-role" id="userRole">Admin</span>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <div class="user-dropdown" id="userDropdown">
+          <div class="user-dropdown-item"><span>👤</span> My Profile</div>
+          <div class="user-dropdown-item danger" onclick="handleLogout()"><span>🚪</span> Sign Out</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Header -->
+      <div class="page-header animate-in">
+        <div class="page-overline">HR Automation</div>
+        <h1 class="page-title">Document Center</h1>
+        <p class="page-subtitle">Generate, send, and manage professional company documents automatically — in seconds, not hours.</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row animate-in animate-in-d1">
+        <div class="stat-card"><div class="stat-icon">📄</div><div><div class="stat-num" id="statTotalDocs">—</div><div class="stat-label">Total Documents</div></div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div><div class="stat-num" id="statSentDocs">—</div><div class="stat-label">Sent via Email</div></div></div>
+        <div class="stat-card"><div class="stat-icon">📋</div><div><div class="stat-num">10</div><div class="stat-label">Templates Available</div></div></div>
+        <div class="stat-card"><div class="stat-icon">⚡</div><div><div class="stat-num" id="statThisMonth">—</div><div class="stat-label">This Month</div></div></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="doc-tabs animate-in animate-in-d2">
+        <button class="doc-tab active" onclick="switchTab('generate')" id="tab-generate">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Generate
+        </button>
+        <button class="doc-tab" onclick="switchTab('history')" id="tab-history">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          History
+        </button>
+      </div>
+
+      <!-- GENERATE TAB -->
+      <div class="tab-panel active" id="panel-generate">
+        <div class="gen-layout">
+          <div style="display:flex;flex-direction:column;gap:20px;">
+
+            <!-- Step 1 -->
+            <div class="card animate-in animate-in-d2">
+              <div class="card-header">
+                <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                <div>
+                  <h2 class="card-title">Step 1 — Select Document Type</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">Choose the template you want to generate</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="template-grid" id="templateGrid"></div>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="card animate-in animate-in-d3" id="fieldsCard" style="display:none;">
+              <div class="card-header">
+                <div class="card-icon"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+                <div>
+                  <h2 class="card-title">Step 2 — Fill in Details</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="fieldsCardSubtitle">Enter the required information</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="dynamicFields"></div>
+                <div style="display:flex;align-items:center;gap:14px;margin-top:24px;padding-top:20px;border-top:1px solid var(--glass-border);">
+                  <button class="btn btn-primary" onclick="handlePreview()" id="previewBtn">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Preview Document
+                  </button>
+                  <button class="btn btn-ghost" onclick="resetForm()">Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT SIDEBAR -->
+          <div class="gen-sidebar">
+
+            <div class="card animate-in animate-in-d2">
+              <div class="card-header">
+                <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                <h2 class="card-title">How It Works</h2>
+              </div>
+              <div class="card-body" style="padding:20px;">
+                <div class="doc-info-list">
+                  <div class="doc-info-row"><div class="dir-icon">1️⃣</div><div class="dir-text"><strong>Select Template</strong>Choose from 10 document types</div></div>
+                  <div class="doc-info-row"><div class="dir-icon">2️⃣</div><div class="dir-text"><strong>Fill Details</strong>Only the dynamic fields — we write the rest</div></div>
+                  <div class="doc-info-row"><div class="dir-icon">3️⃣</div><div class="dir-text"><strong>Preview</strong>Review before sending</div></div>
+                  <div class="doc-info-row"><div class="dir-icon">4️⃣</div><div class="dir-text"><strong>Auto-Send</strong>PDF emailed & saved to Drive</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card animate-in animate-in-d3">
+              <div class="card-header">
+                <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+                <h2 class="card-title">Email Rules</h2>
+              </div>
+              <div class="card-body" style="padding:20px;">
+                <div class="email-rule-card">
+                  <div class="email-rule-header">📢 Broadcast (All Employees)</div>
+                  <div class="email-rule-body">
+                    <div class="rule-row"><div class="rule-dot"></div>Notice</div>
+                    <div class="rule-row"><div class="rule-dot"></div>General Announcement</div>
+                  </div>
+                </div>
+                <div class="email-rule-card" style="margin-top:12px;">
+                  <div class="email-rule-header" style="background:rgba(139,92,246,0.15);color:var(--purple-mid);">👤 Specific Employee</div>
+                  <div class="email-rule-body">
+                    <div class="rule-row"><div class="rule-dot"></div>Offer / Appointment Letter</div>
+                    <div class="rule-row"><div class="rule-dot"></div>Internship / Experience Letter</div>
+                    <div class="rule-row"><div class="rule-dot"></div>Salary Slip · Warning Letter</div>
+                    <div class="rule-row"><div class="rule-dot"></div>Joining Confirmation</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY TAB -->
+      <div class="tab-panel" id="panel-history">
+        <div class="card animate-in">
+          <div class="card-header">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <h2 class="card-title">Document History</h2>
+            <span class="badge badge-purple" id="historyCount" style="margin-left:auto;">Loading…</span>
+            <button class="btn btn-ghost" style="margin-left:12px;padding:8px 16px;font-size:13px;" onclick="loadHistory()">
+              <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.96"/></svg>
+              Refresh
+            </button>
+          </div>
+          <div class="table-wrap" id="historyTableWrap">
+            <div style="padding:60px;text-align:center;">
+              <div class="loading-dots"><span></span><span></span><span></span></div>
+              <p style="margin-top:14px;color:var(--muted);font-size:13px;">Loading history…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ── PARTICLES ──
+(function(){var canvas=document.getElementById('particlesCanvas');var ctx=canvas.getContext('2d');var W,H,particles=[];function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}resize();window.addEventListener('resize',resize);function rand(a,b){return Math.random()*(b-a)+a;}for(var i=0;i<50;i++)particles.push({x:rand(0,window.innerWidth),y:rand(0,window.innerHeight),r:rand(0.6,2.2),vx:rand(-0.12,0.12),vy:rand(-0.18,-0.05),o:rand(0.12,0.45),pulse:rand(0,Math.PI*2)});function draw(){ctx.clearRect(0,0,W,H);for(var i=0;i<particles.length;i++){var p=particles[i];p.x+=p.vx;p.y+=p.vy;p.pulse+=0.02;if(p.y<-4){p.y=H+4;p.x=rand(0,W);}if(p.x<-4)p.x=W+4;if(p.x>W+4)p.x=-4;var a=p.o*(0.6+0.4*Math.sin(p.pulse));ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='rgba(196,181,253,'+a+')';ctx.fill();}requestAnimationFrame(draw);}draw();})();
+
+// ── ASSETS ──
+google.script.run.withSuccessHandler(function(assets){if(assets.bgImage){var bg=document.getElementById('bgImage');bg.style.backgroundImage="url('"+assets.bgImage+"')";bg.style.opacity='1';}if(assets.logo){document.getElementById('sidebarLogo').innerHTML='<img src="'+assets.logo+'" alt="Antbox"/>';}}).withFailureHandler(function(){}).getDashboardAssets();
+google.script.run.withSuccessHandler(function(src){if(src){document.getElementById('sidebarAnt').innerHTML='<img src="'+src+'" alt="Antbox Ant" style="width:64px;height:auto;margin-bottom:10px;filter:drop-shadow(0 0 10px rgba(139,92,246,0.5));"/>';}}).withFailureHandler(function(){}).getAntIllustration();
+
+// ── TOAST ──
+var _tc=document.getElementById('toastContainer');
+function showToast(msg,type,dur){type=type||'info';dur=dur||4500;var icons={success:'✅',error:'❌',info:'ℹ️'};var t=document.createElement('div');t.className='toast '+type;t.innerHTML='<span class="toast-icon">'+(icons[type]||'ℹ️')+'</span><span>'+escHtml(msg)+'</span>';_tc.appendChild(t);requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.add('show');});});setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove();},380);},dur);}
+function escHtml(s){if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function getUserInitial(name){if(!name)return'?';return name.trim().split(/\s+/).map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();}
+function formatDate(d){if(!d)return'—';try{return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});}catch(e){return d;}}
+
+// ── NAV ──
+var _scriptUrl=null,_scriptUrlCbs=[],_scriptUrlFetching=false;
+function getScriptUrlCached(cb){if(_scriptUrl){cb(_scriptUrl);return;}_scriptUrlCbs.push(cb);if(_scriptUrlFetching)return;_scriptUrlFetching=true;var timer=setTimeout(function(){_scriptUrlFetching=false;_scriptUrlCbs.splice(0).forEach(function(f){f(null);});},6000);google.script.run.withSuccessHandler(function(url){clearTimeout(timer);_scriptUrl=url;_scriptUrlFetching=false;_scriptUrlCbs.splice(0).forEach(function(f){f(url);});}).withFailureHandler(function(){clearTimeout(timer);_scriptUrlFetching=false;_scriptUrlCbs.splice(0).forEach(function(f){f(null);});}).getScriptUrl();}
+getScriptUrlCached(function(){});
+function navigate(page){getScriptUrlCached(function(url){if(url)window.top.location.href=url+'?page='+page;else showToast('Navigation error. Please refresh.','error');});}
+function handleLogout(){google.script.run.withSuccessHandler(function(r){var url=(r&&r.scriptUrl)?r.scriptUrl:_scriptUrl;if(url)window.top.location.href=url+'?page=login';else navigate('login');}).withFailureHandler(function(){navigate('login');}).logoutUser();}
+function initUserDropdown(){var btn=document.getElementById('userBtn'),dd=document.getElementById('userDropdown');if(!btn||!dd)return;btn.addEventListener('click',function(e){e.stopPropagation();dd.classList.toggle('open');});document.addEventListener('click',function(){dd.classList.remove('open');});}
+
+// ── TEMPLATES ──
+var TEMPLATES=[{id:'Offer Letter',icon:'🎉',fields:'employee'},{id:'Appointment Letter',icon:'📋',fields:'employee'},{id:'Invoice',icon:'🧾',fields:'invoice'},{id:'Notice',icon:'📢',fields:'notice'},{id:'Internship Letter',icon:'🎓',fields:'intern'},{id:'Experience Letter',icon:'📄',fields:'experience'},{id:'Salary Slip',icon:'💰',fields:'salary'},{id:'Warning Letter',icon:'⚠️',fields:'warning'},{id:'Joining Confirmation',icon:'✅',fields:'employee'},{id:'General Company Announcement',icon:'📣',fields:'announcement'}];
+var FIELD_CONFIGS={employee:[{label:'Employee Name',id:'employeeName',type:'text',required:true,placeholder:'Full Name'},{label:'Employee ID',id:'employeeId',type:'text',required:false,placeholder:'EMP-2024-0001 (optional)'},{label:'Designation',id:'designation',type:'text',required:true,placeholder:'e.g. Software Engineer'},{label:'Department',id:'department',type:'text',required:false,placeholder:'e.g. Engineering'},{label:'Joining Date',id:'joiningDate',type:'date',required:true},{label:'Employment Type',id:'employmentType',type:'select',required:false,options:['Full-Time','Part-Time','Contract','Intern','Freelance']},{label:'Reporting To',id:'reportingTo',type:'text',required:false,placeholder:'Manager name'},{label:'Location',id:'location',type:'text',required:false,placeholder:'City / Remote'},{label:'Annual CTC / Salary',id:'salary',type:'text',required:false,placeholder:'e.g. 600000'},{label:'Probation Period',id:'probation',type:'text',required:false,placeholder:'e.g. 3 Months'},{label:'Annual Leaves',id:'leaves',type:'text',required:false,placeholder:'e.g. 18'},{label:'Notice Period',id:'noticePeriod',type:'text',required:false,placeholder:'e.g. 30 days'},{section:'Recipient'},{label:'Recipient Email',id:'recipientEmail',type:'email',required:true,placeholder:'employee@company.com'},{label:'Recipient Name',id:'recipientName',type:'text',required:false,placeholder:'As on email'}],invoice:[{label:'Client Name',id:'clientName',type:'text',required:true,placeholder:'Company / Person name'},{label:'Client Email',id:'clientEmail',type:'email',required:true,placeholder:'client@company.com'},{label:'Client Address',id:'clientAddress',type:'text',required:false,placeholder:'Billing address'},{label:'Invoice Number',id:'invoiceNumber',type:'text',required:true,placeholder:'INV-2024-001'},{label:'Service Description',id:'serviceDescription',type:'text',required:true,placeholder:'e.g. Software Development Services'},{label:'Amount (₹)',id:'amount',type:'number',required:true,placeholder:'0.00'},{label:'Tax Rate (%)',id:'taxRate',type:'number',required:false,placeholder:'18'},{label:'Due Date',id:'dueDate',type:'date',required:true},{label:'Payment Terms',id:'paymentTerms',type:'text',required:false,placeholder:'Net 30'},{label:'Bank Name',id:'bankName',type:'text',required:false,placeholder:'Bank Name'},{label:'Account Number',id:'accountNo',type:'text',required:false,placeholder:'Account No.'},{label:'IFSC Code',id:'ifscCode',type:'text',required:false,placeholder:'IFSC'},{label:'UPI ID',id:'upi',type:'text',required:false,placeholder:'upi@bank'},{section:'Recipient'},{label:'Recipient Email',id:'recipientEmail',type:'email',required:true,placeholder:'Same as client email or override'},{label:'Recipient Name',id:'recipientName',type:'text',required:false,placeholder:'As on email'}],notice:[{label:'Notice Title',id:'noticeTitle',type:'text',required:true,placeholder:'e.g. Office Holiday Announcement'},{label:'Issued By',id:'issuedBy',type:'text',required:false,placeholder:'HR Department'},{label:'Effective Date',id:'effectiveDate',type:'date',required:false},{label:'Audience',id:'audience',type:'text',required:false,placeholder:'All Employees'},{label:'Notice Body',id:'noticeBody',type:'textarea',required:true,placeholder:'Write the full notice content here…',full:true,ai:true,aiPrompt:'notice_body'},{label:'Additional Info',id:'additionalInfo',type:'textarea',required:false,placeholder:'Any extra details…',full:true,ai:true,aiPrompt:'additional_info'}],intern:[{label:'Intern Name',id:'employeeName',type:'text',required:true,placeholder:'Full Name'},{label:'College / University',id:'college',type:'text',required:false,placeholder:'College name'},{label:'Department / Team',id:'department',type:'text',required:false,placeholder:'e.g. Engineering'},{label:'Start Date',id:'joiningDate',type:'date',required:true},{label:'End Date',id:'endDate',type:'date',required:false},{label:'Stipend (₹/month)',id:'salary',type:'text',required:false,placeholder:'Leave blank if unpaid'},{label:'Mentor / Guide',id:'reportingTo',type:'text',required:false,placeholder:'Mentor name'},{section:'Recipient'},{label:'Recipient Email',id:'recipientEmail',type:'email',required:true,placeholder:'intern@college.com'},{label:'Recipient Name',id:'recipientName',type:'text',required:false,placeholder:'As on email'}],experience:[{label:'Employee Name',id:'employeeName',type:'text',required:true,placeholder:'Full Name'},{label:'Employee ID',id:'employeeId',type:'text',required:false,placeholder:'EMP-2024-0001'},{label:'Designation',id:'designation',type:'text',required:true,placeholder:'e.g. Senior Developer'},{label:'Department',id:'department',type:'text',required:false,placeholder:'e.g. Engineering'},{label:'Date of Joining',id:'joiningDate',type:'date',required:false},{label:'Last Working Day',id:'lastWorkingDay',type:'date',required:false},{label:'Total Experience',id:'totalExperience',type:'text',required:false,placeholder:'e.g. 2 Years 3 Months'},{section:'Recipient'},{label:'Recipient Email',id:'recipientEmail',type:'email',required:true,placeholder:'ex-employee@email.com'},{label:'Recipient Name',id:'recipientName',type:'text',required:false,placeholder:'As on email'}],salary:[{label:'Employee Name',id:'employeeName',type:'text',required:true,placeholder:'Full Name'},{label:'Employee ID',id:'employeeId',type:'text',required:false,placeholder:'EMP-2024-0001'},{label:'Designation',id:'designation',type:'text',required:false,placeholder:'e.g. Developer'},{label:'Department',id:'department',type:'text',required:false,placeholder:'e.g. Engineering'},{label:'Pay Period',id:'payPeriod',type:'text',required:true,placeholder:'e.g. January 2025'},{label:'Basic Salary (₹)',id:'basicSalary',type:'number',required:true,placeholder:'0.00'},{label:'HRA (₹)',id:'hra',type:'number',required:false,placeholder:'Auto: 40% of Basic'},{label:'Allowances (₹)',id:'allowances',type:'number',required:false,placeholder:'Auto: 20% of Basic'},{label:'PF Deduction (₹)',id:'pf',type:'number',required:false,placeholder:'Auto: 12% of Basic'},{label:'TDS (₹)',id:'tds',type:'number',required:false,placeholder:'0'},{label:'Bank Account (last 4 digits)',id:'bankAccount',type:'text',required:false,placeholder:'e.g. 4321'},{section:'Recipient'},{label:'Recipient Email',id:'recipientEmail',type:'email',required:true,placeholder:'employee@company.com'},{label:'Recipient Name',id:'recipientName',type:'text',required:false,placeholder:'As on email'}],warning:[{label:'Employee Name',id:'employeeName',type:'text',required:true,placeholder:'Full Name'},{label:'Employee ID',id:'employeeId',type:'text',required:false,placeholder:'EMP-2024-0001'},{label:'Designation',id:'designation',type:'text',required:false,placeholder:'e.g. Developer'},{label:'Department',id:'department',type:'text',required:false,placeholder:'e.g. Engineering'},{label:'Date of Incident',id:'incidentDate',type:'date',required:false},{label:'Warning Level',id:'warningLevel',type:'select',required:false,options:['First Warning','Second Warning','Final Warning']},{label:'Reason / Misconduct',id:'warningReason',type:'textarea',required:true,placeholder:'Describe the issue clearly…',full:true,ai:true,aiPrompt:'warning_reason'},{label:'Expected Action',id:'correctiveAction',type:'textarea',required:false,placeholder:'What is expected from the employee…',full:true,ai:true,aiPrompt:'corrective_action'},{section:'Recipient'},{label:'Recipient Email',id:'recipientEmail',type:'email',required:true,placeholder:'employee@company.com'},{label:'Recipient Name',id:'recipientName',type:'text',required:false,placeholder:'As on email'}],announcement:[{label:'Subject / Title',id:'subject',type:'text',required:true,placeholder:'e.g. New Office Policy Update'},{label:'From (Issued By)',id:'from',type:'text',required:false,placeholder:'Management / HR'},{label:'Announcement Content',id:'announcementBody',type:'textarea',required:true,placeholder:'Write the full announcement here…',full:true,ai:true,aiPrompt:'announcement_body'},{label:'Action Required',id:'actionRequired',type:'textarea',required:false,placeholder:'What employees need to do…',full:true,ai:true,aiPrompt:'action_required'}]};
+
+// ── STATE ──
+var selectedTemplate=null,previewHtml=null,pendingDocId=null,pendingFields=null,deleteTargetId=null;
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded',function(){
+  initUserDropdown();buildTemplateGrid();loadStats();
+  google.script.run.withSuccessHandler(function(user){if(!user)return;if(document.getElementById('userName'))document.getElementById('userName').textContent=user.name||'Admin';if(document.getElementById('userRole'))document.getElementById('userRole').textContent=user.role||'';if(document.getElementById('userAvatar'))document.getElementById('userAvatar').textContent=getUserInitial(user.name||'A');}).withFailureHandler(function(){}).getSessionUser();
+});
+
+function switchTab(tab){document.querySelectorAll('.doc-tab').forEach(function(t){t.classList.remove('active');});document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});document.getElementById('tab-'+tab).classList.add('active');document.getElementById('panel-'+tab).classList.add('active');if(tab==='history')loadHistory();}
+
+function buildTemplateGrid(){var grid=document.getElementById('templateGrid');grid.innerHTML=TEMPLATES.map(function(t){return'<div class="template-card" onclick="selectTemplate(\''+t.id+'\')" id="tcard-'+t.id.replace(/ /g,'_')+'"><div class="selected-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div class="template-icon">'+t.icon+'</div><div class="template-name">'+t.id+'</div></div>';}).join('');}
+
+function selectTemplate(id){selectedTemplate=id;document.querySelectorAll('.template-card').forEach(function(c){c.classList.remove('selected');});var safeId=id.replace(/ /g,'_');var card=document.getElementById('tcard-'+safeId);if(card)card.classList.add('selected');buildDynamicFields(id);document.getElementById('fieldsCard').style.display='block';document.getElementById('fieldsCardSubtitle').textContent=id+' — fill in the required fields';document.getElementById('fieldsCard').scrollIntoView({behavior:'smooth',block:'start'});}
+
+function buildDynamicFields(docType){var tmpl=TEMPLATES.filter(function(t){return t.id===docType;})[0];var cfg=tmpl?FIELD_CONFIGS[tmpl.fields]:[];var html='<div class="form-grid">';var inGrid=true;
+cfg.forEach(function(f){
+  if(f.section!==undefined){if(inGrid){html+='</div>';inGrid=false;}html+='<div class="form-section-label">'+f.section+'</div><div class="form-grid">';inGrid=true;return;}
+  var cls=f.full?'form-group full-width':'form-group';var req=f.required?'<span class="required">*</span>':'';var field='';
+  if(f.type==='select'){field='<select class="form-select" id="f_'+f.id+'"><option value="">Select…</option>'+(f.options||[]).map(function(o){return'<option>'+o+'</option>';}).join('')+'</select>';}
+  else if(f.type==='textarea'){var aiBtn=f.ai?'<button class="ai-write-btn" id="ai_'+f.id+'" onclick="aiWrite(\''+f.id+'\',\''+f.aiPrompt+'\')">✨ AI Write</button>':'';var label='<div class="ai-label-row"><label class="form-label">'+f.label+' '+req+'</label>'+aiBtn+'</div>';var ta='<textarea class="form-textarea" id="f_'+f.id+'" placeholder="'+(f.placeholder||'')+'"></textarea>';html+='<div class="'+cls+'">'+label+ta+'</div>';return;}
+  else{field='<input class="form-input" type="'+f.type+'" id="f_'+f.id+'" placeholder="'+(f.placeholder||'')+'">';}
+  html+='<div class="'+cls+'"><label class="form-label">'+f.label+' '+req+'</label>'+field+'</div>';
+});
+if(inGrid)html+='</div>';document.getElementById('dynamicFields').innerHTML=html;}
+
+function collectFields(){var tmpl=TEMPLATES.filter(function(t){return t.id===selectedTemplate;})[0];var cfg=tmpl?FIELD_CONFIGS[tmpl.fields]:[];var data={};var missing=[];cfg.forEach(function(f){if(f.section!==undefined)return;var el=document.getElementById('f_'+f.id);if(!el)return;var val=el.value.trim();data[f.id]=val;if(f.required&&!val)missing.push(f.label);});return{data:data,missing:missing};}
+
+function handlePreview(){if(!selectedTemplate){showToast('Please select a document type first.','error');return;}var result=collectFields();if(result.missing.length>0){showToast('Required: '+result.missing.join(', '),'error');return;}pendingFields=result.data;document.getElementById('previewDocLabel').textContent=selectedTemplate;document.getElementById('previewFrame').style.display='none';document.getElementById('previewLoading').style.display='flex';openModal('previewModal');google.script.run.withSuccessHandler(function(r){if(r&&r.success){previewHtml=r.html;pendingDocId=r.documentId;var iframe=document.getElementById('previewFrame');iframe.srcdoc=r.html;iframe.onload=function(){document.getElementById('previewLoading').style.display='none';iframe.style.display='block';};}else{closeModal('previewModal');showToast('Preview failed: '+(r&&r.error?r.error:'Unknown error'),'error');}}).withFailureHandler(function(err){closeModal('previewModal');showToast('Preview error: '+((err&&err.message)||''),'error');}).getDocumentPreviewHtml(selectedTemplate,pendingFields);}
+
+function confirmGenerate(){if(!pendingFields||!selectedTemplate)return;var btn=document.getElementById('confirmGenerateBtn'),btnText=document.getElementById('confirmBtnText'),spinner=document.getElementById('confirmSpinner');btn.disabled=true;btnText.style.display='none';spinner.style.display='block';var recipientEmail=pendingFields.recipientEmail||pendingFields.clientEmail||'';var recipientName=pendingFields.recipientName||pendingFields.clientName||pendingFields.employeeName||'';google.script.run.withSuccessHandler(function(r){btn.disabled=false;btnText.style.display='inline';spinner.style.display='none';closeModal('previewModal');if(r&&r.success){showSuccessOverlay(r);loadStats();}else{showToast('Generation failed: '+(r&&r.error?r.error:'Unknown error'),'error');}}).withFailureHandler(function(err){btn.disabled=false;btnText.style.display='inline';spinner.style.display='none';closeModal('previewModal');showToast('Error: '+((err&&err.message)||'Unknown'),'error');}).generateDocument(selectedTemplate,pendingFields,recipientEmail,recipientName);}
+
+function showSuccessOverlay(r){document.getElementById('successMsg').textContent=selectedTemplate+' has been generated, saved to Drive, and emailed'+(r.emailSent?' successfully!':'.');document.getElementById('successMeta').innerHTML='<div class="success-meta-row"><span class="success-meta-label">Document ID</span><span class="success-meta-val">'+escHtml(r.documentId)+'</span></div><div class="success-meta-row"><span class="success-meta-label">Email Sent</span><span class="success-meta-val">'+(r.emailSent?'✅ Yes':'⚠️ No')+'</span></div>';document.getElementById('successPdfLink').href=r.pdfUrl||'#';document.getElementById('successOverlay').classList.add('show');}
+function closeSuccessOverlay(){document.getElementById('successOverlay').classList.remove('show');resetForm();}
+function resetForm(){selectedTemplate=null;pendingFields=null;pendingDocId=null;document.querySelectorAll('.template-card').forEach(function(c){c.classList.remove('selected');});document.getElementById('fieldsCard').style.display='none';document.getElementById('dynamicFields').innerHTML='';}
+
+function loadStats(){google.script.run.withSuccessHandler(function(r){if(!r||!r.success)return;var docs=r.documents||[];document.getElementById('statTotalDocs').textContent=docs.length;document.getElementById('statSentDocs').textContent=docs.filter(function(d){return d.status==='Sent';}).length;var thisMonth=docs.filter(function(d){if(!d.generatedAt)return false;var dt=new Date(d.generatedAt);var now=new Date();return dt.getMonth()===now.getMonth()&&dt.getFullYear()===now.getFullYear();}).length;document.getElementById('statThisMonth').textContent=thisMonth;}).withFailureHandler(function(){}).getAllDocuments();}
+
+function loadHistory(){document.getElementById('historyTableWrap').innerHTML='<div style="padding:60px;text-align:center;"><div class="loading-dots"><span></span><span></span><span></span></div><p style="margin-top:14px;color:var(--muted);font-size:13px;">Loading history…</p></div>';document.getElementById('historyCount').textContent='Loading…';google.script.run.withSuccessHandler(function(r){if(r&&r.success)renderHistoryTable(r.documents||[]);else{document.getElementById('historyTableWrap').innerHTML='<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load</div></div>';document.getElementById('historyCount').textContent='Error';}}).withFailureHandler(function(){document.getElementById('historyTableWrap').innerHTML='<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Connection error</div></div>';}).getAllDocuments();}
+
+function renderHistoryTable(docs){document.getElementById('historyCount').textContent=docs.length+' document'+(docs.length!==1?'s':'');if(!docs.length){document.getElementById('historyTableWrap').innerHTML='<div class="empty-state"><div class="empty-icon">📄</div><div class="empty-title">No documents yet</div><div class="empty-text">Generate your first document to see it here.</div><button class="btn btn-primary" onclick="switchTab(\'generate\')" style="margin:0 auto;">Generate Document</button></div>';return;}var iconMap={'Offer Letter':'🎉','Appointment Letter':'📋','Invoice':'🧾','Notice':'📢','Internship Letter':'🎓','Experience Letter':'📄','Salary Slip':'💰','Warning Letter':'⚠️','Joining Confirmation':'✅','General Company Announcement':'📣'};var rows=docs.map(function(d){var icon=iconMap[d.documentType]||'📄';var statusBadge=d.status==='Sent'?'<span class="badge badge-green">✅ Sent</span>':'<span class="badge badge-gray">'+escHtml(d.status||'—')+'</span>';return'<tr><td><span class="td-mono">'+escHtml(d.documentId)+'</span></td><td>'+icon+' '+escHtml(d.documentType)+'</td><td><div style="font-weight:600;font-size:13px;color:#fff;">'+escHtml(d.recipientName||'—')+'</div><div style="font-size:11px;color:var(--muted);">'+escHtml(d.recipientEmail||'—')+'</div></td><td>'+statusBadge+'</td><td style="font-size:12px;color:var(--muted);">'+formatDate(d.generatedAt)+'</td><td style="font-size:12px;color:var(--muted);">'+escHtml(d.generatedBy||'—')+'</td><td><div class="td-actions">'+(d.pdfFileId?'<a class="action-btn" href="https://drive.google.com/file/d/'+escHtml(d.pdfFileId)+'/view" target="_blank" title="View PDF"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></a>':'')+( d.pdfFileId?'<a class="action-btn" href="https://drive.google.com/uc?export=download&id='+escHtml(d.pdfFileId)+'" target="_blank" title="Download PDF"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></a>':'')+'<button class="action-btn del" onclick="openDeleteDocModal(\''+escHtml(d.documentId)+'\')" title="Delete"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></div></td></tr>';}).join('');document.getElementById('historyTableWrap').innerHTML='<table><thead><tr><th>Document ID</th><th>Type</th><th>Recipient</th><th>Status</th><th>Date</th><th>Generated By</th><th style="text-align:center;">Actions</th></tr></thead><tbody>'+rows+'</tbody></table>';}
+
+function openDeleteDocModal(docId){deleteTargetId=docId;document.getElementById('deleteBtnText').textContent='Yes, Delete';document.getElementById('deleteSpinner').style.display='none';document.getElementById('confirmDeleteBtn').disabled=false;openModal('deleteModal');}
+function confirmDeleteDoc(){if(!deleteTargetId)return;var btn=document.getElementById('confirmDeleteBtn'),btnText=document.getElementById('deleteBtnText'),spinner=document.getElementById('deleteSpinner');btn.disabled=true;btnText.textContent='Deleting…';spinner.style.display='block';var id=deleteTargetId;google.script.run.withSuccessHandler(function(r){btn.disabled=false;btnText.textContent='Yes, Delete';spinner.style.display='none';closeModal('deleteModal');if(r&&r.success){showToast('Document deleted.','success');loadHistory();loadStats();}else{showToast('Delete failed: '+(r&&r.error?r.error:'Unknown'),'error');}deleteTargetId=null;}).withFailureHandler(function(err){btn.disabled=false;btnText.textContent='Yes, Delete';spinner.style.display='none';closeModal('deleteModal');showToast('Error: '+((err&&err.message)||''),'error');deleteTargetId=null;}).deleteDocument(id);}
+
+// ── AI WRITE ──
+var GEMINI_API_KEY='AIzaSyANfRgAIyuZ28EVLY8cYk1oNuOJSI0aono';
+var AI_CONTEXT_GUARD={notice_body:{field:'noticeTitle',label:'Notice Title'},additional_info:{field:'noticeTitle',label:'Notice Title'},warning_reason:{field:'employeeName',label:'Employee Name'},corrective_action:{field:'employeeName',label:'Employee Name'},announcement_body:{field:'subject',label:'Subject / Title'},action_required:{field:'subject',label:'Subject / Title'}};
+var AI_PROMPTS={notice_body:function(ctx){return'You are an HR document writer for Antbox. Write the body content for an official company notice titled: "'+ctx.noticeTitle+'". Issued By: '+(ctx.issuedBy||'HR Department')+'. Audience: '+(ctx.audience||'All Employees')+'. Effective Date: '+(ctx.effectiveDate||'Immediately')+'. Write 2-3 formal paragraphs. Do NOT include greeting, subject line, or sign-off. Plain text only. No markdown.';},additional_info:function(ctx){return'You are an HR document writer for Antbox. Write a brief "Additional Information" section for a company notice titled: "'+ctx.noticeTitle+'". Write 1 short formal paragraph. Plain text only. No markdown.';},warning_reason:function(ctx){return'You are an HR document writer for Antbox. Write the "Nature of Misconduct" section for a formal warning letter. Employee: '+ctx.employeeName+'. Designation: '+(ctx.designation||'Staff')+'. Warning Level: '+(ctx.warningLevel||'First Warning')+'. Write 2 formal paragraphs. Plain text only. No markdown.';},corrective_action:function(ctx){return'You are an HR document writer for Antbox. Write the "Expected Corrective Action" for a warning letter for: '+ctx.employeeName+'. Warning Level: '+(ctx.warningLevel||'First Warning')+'. Write 1-2 professional paragraphs. Plain text only. No markdown.';},announcement_body:function(ctx){return'You are a company communications writer for Antbox. Write the body of a company-wide announcement. Subject: '+ctx.subject+'. Issued By: '+(ctx.from||'Management')+'. Write 2-3 engaging professional paragraphs. No greeting or sign-off. Plain text only. No markdown.';},action_required:function(ctx){return'You are a company communications writer for Antbox. Write a short "Action Required" section for a company announcement about: "'+ctx.subject+'". Write 1 paragraph. Plain text only. No markdown.';}};
+
+function aiWrite(fieldId,promptKey){var btn=document.getElementById('ai_'+fieldId),textarea=document.getElementById('f_'+fieldId);if(!btn||!textarea)return;if(!GEMINI_API_KEY||GEMINI_API_KEY==='YOUR_GEMINI_API'){showToast('⚠️ Add your Gemini API key to Documents.html','error',6000);return;}var ctx={};document.querySelectorAll('[id^="f_"]').forEach(function(el){ctx[el.id.replace('f_','')]=el.value.trim();});var guard=AI_CONTEXT_GUARD[promptKey];if(guard&&!ctx[guard.field]){showToast('✏️ Please fill in "'+guard.label+'" first so AI knows what to write about.','info',5000);var guardEl=document.getElementById('f_'+guard.field);if(guardEl){guardEl.focus();guardEl.style.borderColor='var(--purple)';setTimeout(function(){guardEl.style.borderColor='';},2000);}return;}var promptFn=AI_PROMPTS[promptKey];if(!promptFn){showToast('Unknown prompt type.','error');return;}var prompt=promptFn(ctx);btn.disabled=true;btn.innerHTML='<span class="ai-spin"></span> Writing…';var origPlaceholder=textarea.placeholder;textarea.placeholder='✨ AI is writing…';fetch('https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash-lite:generateContent?key='+GEMINI_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.65,maxOutputTokens:700}})}).then(function(res){if(!res.ok){return res.json().then(function(e){throw new Error(e.error?e.error.message:'HTTP '+res.status);});}return res.json();}).then(function(data){btn.disabled=false;btn.innerHTML='✨ AI Write';textarea.placeholder=origPlaceholder;var text=data&&data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text;if(text){var clean=text.trim().replace(/\*\*/g,'').replace(/^#+\s*/gm,'');textarea.value=clean;textarea.style.borderColor='var(--purple)';textarea.style.boxShadow='0 0 0 3px rgba(139,92,246,0.15)';setTimeout(function(){textarea.style.borderColor='';textarea.style.boxShadow='';},2000);showToast('✨ AI content generated!','success');}else{showToast('AI returned no content. Check your API key.','error');}}).catch(function(err){btn.disabled=false;btn.innerHTML='✨ AI Write';textarea.placeholder=origPlaceholder;showToast('Network error: '+(err.message||'Could not reach Gemini API'),'error');});}
+
+// ── MODAL HELPERS ──
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)o.classList.remove('open');});});
+</script>
+</body>
+</html>

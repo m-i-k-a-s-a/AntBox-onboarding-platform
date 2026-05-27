@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antbox — Employee Onboarding Platform</title>
+<?!= include('Styles'); ?>
+<style>
+/* ============================================================
+   INDEX / SPLASH — Antbox
+   ============================================================ */
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font);
+}
+
+.splash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+  animation: splashIn 0.7s cubic-bezier(.16,1,.3,1) both;
+}
+
+@keyframes splashIn {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.splash-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.splash-logo .ant-icon {
+  width: 56px;
+  height: 56px;
+  background: var(--purple);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  box-shadow: 0 8px 24px rgba(139,92,246,0.35);
+}
+
+.splash-logo .brand-name {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -1.5px;
+}
+
+.splash-logo .brand-name span {
+  color: var(--purple);
+}
+
+.splash-tagline {
+  font-size: 17px;
+  color: var(--text-muted);
+  font-weight: 500;
+  max-width: 340px;
+  line-height: 1.6;
+}
+
+.splash-spinner {
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--border);
+  border-top-color: var(--purple);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.splash-status {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 500;
+  min-height: 22px;
+  transition: opacity 0.3s;
+}
+
+/* ---- ANT SVG TRAIL ---- */
+.ant-trail {
+  position: fixed;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.22;
+}
+.ant-trail .dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--purple);
+  animation: trailPulse 1.4s ease-in-out infinite;
+}
+.ant-trail .dot:nth-child(2) { animation-delay: 0.2s; }
+.ant-trail .dot:nth-child(3) { animation-delay: 0.4s; }
+.ant-trail .dot:nth-child(4) { animation-delay: 0.6s; }
+.ant-trail .dot:nth-child(5) { animation-delay: 0.8s; }
+
+@keyframes trailPulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.9); }
+  50%       { opacity: 1;   transform: scale(1.15); }
+}
+
+/* ---- ANT ILLUSTRATION (mini) ---- */
+.ant-mini {
+  position: fixed;
+  bottom: 72px;
+  right: 80px;
+  opacity: 0.18;
+  animation: antWalk 3s ease-in-out infinite alternate;
+}
+@keyframes antWalk {
+  from { transform: translateX(0) rotate(-5deg); }
+  to   { transform: translateX(16px) rotate(5deg); }
+}
+</style>
+</head>
+<body>
+
+<!-- Main splash / redirect screen -->
+<div class="splash" id="splashScreen">
+
+  <!-- Logo -->
+  <div class="splash-logo">
+    <div class="ant-icon">🐜</div>
+    <div class="brand-name"><span>ant</span>box</div>
+  </div>
+
+  <!-- Tagline -->
+  <p class="splash-tagline">
+    Employee onboarding & QR identity management — built for modern teams.
+  </p>
+
+  <!-- Spinner -->
+  <div class="splash-spinner" id="splashSpinner"></div>
+
+  <!-- Status text -->
+  <div class="splash-status" id="splashStatus">Checking session…</div>
+
+</div>
+
+<!-- Floating ant trail at bottom -->
+<div class="ant-trail">
+  <div class="dot"></div>
+  <div class="dot"></div>
+  <div class="dot"></div>
+  <div class="dot"></div>
+  <div class="dot"></div>
+</div>
+
+<!-- Mini ant decoration -->
+<svg class="ant-mini" width="64" height="64" viewBox="0 0 64 64" fill="none"
+     xmlns="http://www.w3.org/2000/svg">
+  <!-- Body -->
+  <ellipse cx="32" cy="40" rx="7" ry="9" fill="#1a1a2e"/>
+  <!-- Thorax -->
+  <ellipse cx="32" cy="28" rx="5" ry="6" fill="#1a1a2e"/>
+  <!-- Head -->
+  <circle  cx="32" cy="18" r="5"         fill="#1a1a2e"/>
+  <!-- Antennae -->
+  <line x1="30" y1="14" x2="24" y2="8"  stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="34" y1="14" x2="40" y2="8"  stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="23" cy="7" r="1.5" fill="#1a1a2e"/>
+  <circle cx="41" cy="7" r="1.5" fill="#1a1a2e"/>
+  <!-- Legs -->
+  <line x1="28" y1="29" x2="20" y2="26" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="28" y1="32" x2="19" y2="31" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="28" y1="35" x2="20" y2="37" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="36" y1="29" x2="44" y2="26" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="36" y1="32" x2="45" y2="31" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="36" y1="35" x2="44" y2="37" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Eyes -->
+  <circle cx="30" cy="17" r="1" fill="#fff"/>
+  <circle cx="34" cy="17" r="1" fill="#fff"/>
+</svg>
+
+<?!= include('Scripts'); ?>
+<script>
+// ============================================================
+// INDEX — Session-aware router
+// ============================================================
+
+(function() {
+  const statusEl = document.getElementById('splashStatus');
+
+  function setStatus(msg) {
+    if (statusEl) statusEl.textContent = msg;
+  }
+
+  function redirectTo(page) {
+    setStatus('Redirecting…');
+    google.script.run
+      .withSuccessHandler(function(url) {
+        window.top.location.href = url + '?page=' + page;
+      })
+      .withFailureHandler(function(err) {
+        setStatus('Error: ' + (err.message || 'Navigation failed.'));
+      })
+      .getScriptUrl();
+  }
+
+  // Check session and route accordingly
+  setStatus('Checking session…');
+
+  google.script.run
+    .withSuccessHandler(function(user) {
+      if (user && user.email) {
+        setStatus('Welcome back, ' + user.name + '!');
+        setTimeout(function() { redirectTo('dashboard'); }, 600);
+      } else {
+        setStatus('Please sign in to continue.');
+        setTimeout(function() { redirectTo('login'); }, 600);
+      }
+    })
+    .withFailureHandler(function(err) {
+      setStatus('Session check failed. Redirecting to login…');
+      setTimeout(function() { redirectTo('login'); }, 1200);
+    })
+    .getSessionUser();
+})();
+</script>
+</body>
+</html>

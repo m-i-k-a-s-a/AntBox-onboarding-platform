@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antbox — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden}
+body{
+  font-family:'Sora',sans-serif;
+  background:#0a0812;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  position:relative;
+}
+.bg-image{
+  position:fixed;
+  inset:0;
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  z-index:0;
+  transition:opacity 0.6s ease;
+}
+.bg-overlay{
+  position:fixed;inset:0;
+  background:linear-gradient(135deg,rgba(8,6,18,0.68) 0%,rgba(20,10,40,0.48) 50%,rgba(8,6,18,0.60) 100%);
+  z-index:1;
+}
+.bg-vignette{
+  position:fixed;inset:0;
+  background:radial-gradient(ellipse at center,transparent 25%,rgba(5,3,15,0.72) 100%);
+  z-index:2;
+}
+.ambient-glow{
+  position:fixed;top:20%;left:50%;
+  transform:translateX(-50%);
+  width:600px;height:400px;
+  background:radial-gradient(ellipse,rgba(139,92,246,0.10) 0%,transparent 70%);
+  pointer-events:none;z-index:2;
+}
+.particles-canvas{position:fixed;inset:0;pointer-events:none;z-index:3;}
+.login-center{
+  position:relative;z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  width:100%;padding:20px;min-height:100vh;
+}
+.login-card{
+  width:100%;max-width:420px;
+  background:rgba(18,12,40,0.70);
+  backdrop-filter:blur(28px) saturate(1.4);
+  -webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid rgba(139,92,246,0.28);
+  border-radius:28px;
+  padding:44px 40px 36px;
+  box-shadow:0 0 0 1px rgba(139,92,246,0.08) inset,0 32px 80px rgba(0,0,0,0.6),0 0 60px rgba(139,92,246,0.10);
+  animation:cardIn 0.8s cubic-bezier(0.16,1,0.3,1) both;
+}
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(28px) scale(0.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.card-logo{
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:28px;min-height:80px;
+}
+.card-logo img{
+  height:90px;width:auto;max-width:300px;object-fit:contain;
+  display:block;
+  background:#ffffff;
+  border-radius:16px;
+  padding:12px 28px;
+  box-shadow:0 4px 24px rgba(139,92,246,0.25),0 0 0 1px rgba(196,181,253,0.15);
+}
+.logo-fallback{
+  display:flex;align-items:center;gap:10px;
+}
+.logo-fallback .logo-icon{
+  width:52px;height:52px;
+  background:linear-gradient(135deg,#8B5CF6,#6D28D9);
+  border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;
+  box-shadow:0 4px 20px rgba(139,92,246,0.5);
+}
+.logo-fallback span{
+  font-size:48px;font-weight:800;color:#fff;letter-spacing:-2px;line-height:1;
+}
+.logo-fallback span em{color:#C4B5FD;font-style:normal;}
+.card-divider{
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(139,92,246,0.3),transparent);
+  margin-bottom:28px;
+}
+.card-heading{text-align:center;margin-bottom:32px;}
+.card-title{font-size:26px;font-weight:800;color:#fff;letter-spacing:-0.8px;margin-bottom:6px;}
+.card-subtitle{font-size:14px;color:rgba(196,181,253,0.65);font-weight:400;}
+.error-message{
+  background:rgba(239,68,68,0.12);
+  border:1px solid rgba(239,68,68,0.3);
+  border-radius:10px;padding:11px 14px;
+  font-size:13px;color:#FCA5A5;
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:16px;
+  opacity:0;transform:translateY(-6px);
+  transition:all 0.25s ease;
+}
+.error-message.show{opacity:1;transform:translateY(0);}
+.login-form{display:flex;flex-direction:column;gap:14px;}
+.login-field{display:flex;flex-direction:column;gap:6px;}
+.login-label{font-size:12px;font-weight:600;color:rgba(196,181,253,0.7);text-transform:uppercase;letter-spacing:1px;}
+.login-input{
+  padding:14px 16px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(139,92,246,0.2);
+  border-radius:12px;font-size:15px;
+  font-family:'Sora',sans-serif;color:#fff;
+  outline:none;transition:all 0.25s ease;
+}
+.login-input::placeholder{color:rgba(148,163,184,0.45);}
+.login-input:hover{border-color:rgba(139,92,246,0.4);background:rgba(255,255,255,0.07);}
+.login-input:focus{border-color:rgba(139,92,246,0.7);background:rgba(139,92,246,0.08);box-shadow:0 0 0 3px rgba(139,92,246,0.15);}
+.login-btn{
+  margin-top:6px;padding:15px 28px;
+  background:linear-gradient(135deg,#8B5CF6 0%,#6D28D9 100%);
+  color:#fff;border:none;border-radius:50px;
+  font-size:15px;font-weight:700;font-family:'Sora',sans-serif;
+  cursor:pointer;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 4px 24px rgba(139,92,246,0.45),0 0 0 1px rgba(196,181,253,0.15) inset;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  position:relative;overflow:hidden;
+}
+.login-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.12),transparent);
+  border-radius:50px;
+}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(139,92,246,0.6),0 0 0 1px rgba(196,181,253,0.2) inset;}
+.login-btn:active{transform:translateY(0);}
+.btn-spinner{
+  width:18px;height:18px;
+  border:2.5px solid rgba(255,255,255,0.3);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin 0.7s linear infinite;display:none;
+}
+.login-btn.loading .btn-spinner{display:block;}
+.login-btn.loading .btn-text{display:none;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.login-footer{margin-top:28px;text-align:center;font-size:11px;color:rgba(148,163,184,0.35);letter-spacing:0.3px;}
+@media(max-width:480px){
+  .login-card{padding:32px 24px 28px;border-radius:20px;}
+  .card-title{font-size:22px;}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-image" id="bgImage"></div>
+<div class="bg-overlay"></div>
+<div class="bg-vignette"></div>
+<div class="ambient-glow"></div>
+<canvas class="particles-canvas" id="particlesCanvas"></canvas>
+
+<div class="login-center">
+  <div class="login-card">
+
+    <div class="card-logo" id="cardLogo">
+      <!-- logo injected by JS -->
+      <div class="logo-fallback">
+        <div class="logo-icon">🐜</div>
+        <span>ant<em>box</em></span>
+      </div>
+    </div>
+
+    <div class="card-divider"></div>
+
+    <div class="card-heading">
+      <h1 class="card-title">Welcome back</h1>
+      <p class="card-subtitle">Sign in to access your onboarding platform</p>
+    </div>
+
+    <div class="login-form">
+      <div class="error-message" id="errorMsg">
+        <span>⚠</span>
+        <span id="errorText">Invalid email or password. Please try again.</span>
+      </div>
+
+      <div class="login-field">
+        <label class="login-label">Company Email</label>
+        <input class="login-input" type="email" id="loginEmail" placeholder="you@antbox.com" autocomplete="email"/>
+      </div>
+
+      <div class="login-field">
+        <label class="login-label">Password</label>
+        <input class="login-input" type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password"/>
+      </div>
+
+      <button class="login-btn" id="loginBtn" onclick="handleLogin()">
+        <span class="btn-text">Sign In →</span>
+        <div class="btn-spinner"></div>
+      </button>
+    </div>
+
+    <div class="login-footer">
+      © 2024 Antbox HR Platform · Build. Collaborate. Grow.
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Load images via google.script.run ──────────────────────
+google.script.run
+  .withSuccessHandler(function(assets) {
+    if (assets.bgImage) {
+      document.getElementById('bgImage').style.backgroundImage = "url('" + assets.bgImage + "')";
+    }
+    if (assets.logo) {
+      document.getElementById('cardLogo').innerHTML =
+        '<img src="' + assets.logo + '" alt="Antbox"/>';
+    }
+  })
+  .withFailureHandler(function() {
+    // fallback already shown — do nothing
+  })
+  .getLoginAssets();
+
+// ── Particles ──────────────────────────────────────────────
+(function(){
+  var canvas = document.getElementById('particlesCanvas');
+  var ctx = canvas.getContext('2d');
+  var W, H, particles = [];
+
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function rand(a,b){return Math.random()*(b-a)+a;}
+
+  for(var i=0;i<55;i++){
+    particles.push({
+      x:rand(0,window.innerWidth),
+      y:rand(0,window.innerHeight),
+      r:rand(0.6,2.2),
+      vx:rand(-0.12,0.12),
+      vy:rand(-0.18,-0.05),
+      o:rand(0.15,0.5),
+      pulse:rand(0,Math.PI*2)
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<particles.length;i++){
+      var p=particles[i];
+      p.x+=p.vx; p.y+=p.vy; p.pulse+=0.02;
+      if(p.y<-4){p.y=H+4;p.x=rand(0,W);}
+      if(p.x<-4) p.x=W+4;
+      if(p.x>W+4) p.x=-4;
+      var a=p.o*(0.6+0.4*Math.sin(p.pulse));
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(196,181,253,'+a+')';
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── Login ──────────────────────────────────────────────────
+function handleLogin() {
+  var email = document.getElementById('loginEmail').value.trim();
+  var password = document.getElementById('loginPassword').value;
+  var btn = document.getElementById('loginBtn');
+  var errMsg = document.getElementById('errorMsg');
+
+  if (!email || !password) { showError('Please enter your email and password.'); return; }
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+  errMsg.classList.remove('show');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      if (result.success) {
+        window.top.location.href = result.scriptUrl + '?page=dashboard';
+      } else {
+        showError(result.message || 'Login failed. Please try again.');
+      }
+    })
+    .withFailureHandler(function(err) {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      showError('Connection error. Please try again.');
+    })
+    .loginUser(email, password);
+}
+
+function showError(msg) {
+  document.getElementById('errorText').textContent = msg;
+  document.getElementById('errorMsg').classList.add('show');
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') handleLogin();
+});
+</script>
+</body>
+</html>
